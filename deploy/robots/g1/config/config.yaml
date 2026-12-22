@@ -8,9 +8,9 @@ FSM:
       id: 3
       type: RLBase
 
-    Mimic_Dance1_subject2:
-      id: 5
-      type: Mimic
+    # Mimic_Dance1_subject2:
+    #   id: 5
+    #   type: Mimic
 
 
   Passive:
@@ -66,7 +66,7 @@ FSM:
   Velocity:
     transitions:
       Passive: LT + B.on_pressed
-      Mimic_Dance1_subject2: RB + A.on_pressed
+      # Mimic_Dance1_subject2: RB + A.on_pressed
 
     policy_dir: config/policy/velocity
 
