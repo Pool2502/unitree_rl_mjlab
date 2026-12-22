@@ -1,8 +1,8 @@
 {
   "task": "Unitree-G1-Flat",
-  "iteration": 3000,
+  "iteration": 3100,
   "source_run": "2026-12-22_21-02-41",
-  "source_file": "model_3000.pt",
+  "source_file": "model_3100.pt",
   "host": "a33c463e45b8",
-  "updated_at_utc": "2026-12-22T22:25:29.585728+00:00"
+  "updated_at_utc": "2026-12-22T22:28:35.075509+00:00"
 }
