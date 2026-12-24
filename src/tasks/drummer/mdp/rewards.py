@@ -27,21 +27,25 @@ def _get_drum_cmd(env: ManagerBasedRlEnv, command_name: str) -> DrumCommand:
 def track_stick_trajectory(
   env: ManagerBasedRlEnv,
   command_name: str = "drum",
-  sigma_fine: float = 0.05,
-  sigma_coarse: float = 0.16,
+  sigma_fine: float = 0.045,
+  sigma_coarse: float = 0.15,
 ) -> torch.Tensor:
-  """Reward tracking the smooth hover -> strike -> rebound 3D tip trajectories."""
+  """Multi-scale (wide Cauchy + coarse/fine Gaussian) tracking of hover->strike->hover."""
   cmd = _get_drum_cmd(env, command_name)
   robot: Entity = env.scene["robot"]
   l_id = robot.find_sites("left_stick_tip")[0][0]
   r_id = robot.find_sites("right_stick_tip")[0][0]
 
-  err_l = torch.sum(torch.square(robot.data.site_pos_w[:, l_id] - cmd.desired_tip_l_w), dim=-1)
-  err_r = torch.sum(torch.square(robot.data.site_pos_w[:, r_id] - cmd.desired_tip_r_w), dim=-1)
+  d_l = torch.norm(robot.data.site_pos_w[:, l_id] - cmd.desired_tip_l_w, dim=-1)
+  d_r = torch.norm(robot.data.site_pos_w[:, r_id] - cmd.desired_tip_r_w, dim=-1)
 
-  rew_l = 0.5 * torch.exp(-err_l / sigma_coarse**2) + 0.5 * torch.exp(-err_l / sigma_fine**2)
-  rew_r = 0.5 * torch.exp(-err_r / sigma_coarse**2) + 0.5 * torch.exp(-err_r / sigma_fine**2)
-  return 0.5 * (rew_l + rew_r)
+  def _shape(d: torch.Tensor) -> torch.Tensor:
+    wide = 1.0 / (1.0 + (d / 0.30) ** 2)
+    coarse = torch.exp(-(d ** 2) / sigma_coarse**2)
+    fine = torch.exp(-(d ** 2) / sigma_fine**2)
+    return 0.40 * wide + 0.35 * coarse + 0.25 * fine - 0.35 * d
+
+  return 0.5 * (_shape(d_l) + _shape(d_r))
 
 
 def _gather_pad_forces(env: ManagerBasedRlEnv) -> torch.Tensor:
@@ -95,25 +99,29 @@ def rebound_clearance_reward(
   command_name: str = "drum",
   min_clearance_z: float = 0.075,
 ) -> torch.Tensor:
-  """Reward lifting stick tips cleanly above pads outside the strike window (prevents muting)."""
+  """Reward lifting stick tips cleanly over the pad (XY-gated so arms cannot fly up away)."""
   cmd = _get_drum_cmd(env, command_name)
   robot: Entity = env.scene["robot"]
   l_id = robot.find_sites("left_stick_tip")[0][0]
   r_id = robot.find_sites("right_stick_tip")[0][0]
+  l_tip = robot.data.site_pos_w[:, l_id]
+  r_tip = robot.data.site_pos_w[:, r_id]
 
   outside_strike = (cmd.beat_phase < 0.42) | (cmd.beat_phase > 0.80)
-  dz_l = robot.data.site_pos_w[:, l_id, 2] - cmd.target_l_w[:, 2]
-  dz_r = robot.data.site_pos_w[:, r_id, 2] - cmd.target_r_w[:, 2]
+  dz_l = (l_tip[:, 2] - cmd.target_l_w[:, 2]).clamp(0.0, 0.25)
+  dz_r = (r_tip[:, 2] - cmd.target_r_w[:, 2]).clamp(0.0, 0.25)
+  # Gate clearance by XY alignment over the target pad so skyward drifting earns 0!
+  xy_gate_l = torch.exp(-torch.sum(torch.square(l_tip[:, :2] - cmd.target_l_w[:, :2]), dim=-1) / 0.14**2)
+  xy_gate_r = torch.exp(-torch.sum(torch.square(r_tip[:, :2] - cmd.target_r_w[:, :2]), dim=-1) / 0.14**2)
 
-  # Encourage >= min_clearance_z whenever arm is resting or outside strike window
   need_clear_l = outside_strike | (cmd.active_l < 0.5)
   need_clear_r = outside_strike | (cmd.active_r < 0.5)
 
-  ok_l = (dz_l / min_clearance_z).clamp(0.0, 1.0)
-  ok_r = (dz_r / min_clearance_z).clamp(0.0, 1.0)
+  ok_l = (dz_l / min_clearance_z).clamp(0.0, 1.0) * xy_gate_l
+  ok_r = (dz_r / min_clearance_z).clamp(0.0, 1.0) * xy_gate_r
 
-  r_l = torch.where(need_clear_l, ok_l, torch.ones_like(ok_l))
-  r_r = torch.where(need_clear_r, ok_r, torch.ones_like(ok_r))
+  r_l = torch.where(need_clear_l, ok_l, torch.zeros_like(ok_l))
+  r_r = torch.where(need_clear_r, ok_r, torch.zeros_like(ok_r))
   return 0.5 * (r_l + r_r)
 
 

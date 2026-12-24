@@ -138,26 +138,26 @@ def make_drummer_env_cfg() -> ManagerBasedRlEnvCfg:
   rewards = {
     "track_stick_trajectory": RewardTermCfg(
       func=mdp.track_stick_trajectory,
-      weight=4.0,
+      weight=6.0,
       params={
         "command_name": "drum",
-        "sigma_fine": 0.05,
-        "sigma_coarse": 0.16,
+        "sigma_fine": 0.045,
+        "sigma_coarse": 0.15,
       },
     ),
     "strike_impact": RewardTermCfg(
       func=mdp.strike_impact_reward,
-      weight=8.0,
+      weight=12.0,
       params={
         "command_name": "drum",
         "force_thresh": 1.0,
         "force_cap": 25.0,
-        "max_tip_xy_err": 0.14,
+        "max_tip_xy_err": 0.18,
       },
     ),
     "rebound_clearance": RewardTermCfg(
       func=mdp.rebound_clearance_reward,
-      weight=1.5,
+      weight=1.0,
       params={
         "command_name": "drum",
         "min_clearance_z": 0.075,
@@ -165,10 +165,10 @@ def make_drummer_env_cfg() -> ManagerBasedRlEnvCfg:
     ),
     "wrong_pad_hit": RewardTermCfg(
       func=mdp.wrong_pad_hit_penalty,
-      weight=-5.0,
+      weight=-1.5,
       params={
         "command_name": "drum",
-        "force_thresh": 0.5,
+        "force_thresh": 0.8,
       },
     ),
     "wrist_torque_l2": RewardTermCfg(
