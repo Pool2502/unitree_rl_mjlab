@@ -39,6 +39,12 @@ TASK_META = {
         "deploy_onnx": REPO_ROOT
         / "deploy/robots/g1/config/policy/velocity/v0/exported/policy.onnx",
     },
+    "Unitree-G1-Drummer": {
+        "slug": "g1_drummer",
+        "experiment": "g1_drummer",
+        "deploy_onnx": REPO_ROOT
+        / "deploy/robots/g1/config/policy/drummer/v0/exported/policy.onnx",
+    },
 }
 
 MODEL_RE = re.compile(r"^model_(\d+)\.pt$")

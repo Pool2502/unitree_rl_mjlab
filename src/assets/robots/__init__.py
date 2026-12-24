@@ -16,6 +16,12 @@ from .unitree_g1.g1_constants import (
 from .unitree_g1.g1_constants import (
   get_g1_robot_cfg as get_g1_robot_cfg,
 )
+from .unitree_g1.g1_drummer_constants import (
+  G1_DRUMMER_ACTION_SCALE as G1_DRUMMER_ACTION_SCALE,
+)
+from .unitree_g1.g1_drummer_constants import (
+  get_g1_drummer_robot_cfg as get_g1_drummer_robot_cfg,
+)
 from .unitree_go2.go2_constants import (
   get_go2_robot_cfg as get_go2_robot_cfg,
 )
