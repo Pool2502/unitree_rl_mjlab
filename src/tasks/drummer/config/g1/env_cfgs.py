@@ -35,7 +35,27 @@ def unitree_g1_drummer_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
       name=f"{pad_name}_hit",
       primary=ContactMatch(
         mode="geom",
-        pattern=r".*_stick_(tip|shaft)_col$",
+        pattern=r".*_stick_tip_col$",
+        entity="robot",
+      ),
+      secondary=ContactMatch(
+        mode="geom",
+        pattern="pad_surface",
+        entity=pad_name,
+      ),
+      fields=("found", "force"),
+      reduce="netforce",
+      num_slots=1,
+    )
+    for pad_name in ALL_PAD_NAMES
+  )
+
+  shaft_sensors = tuple(
+    ContactSensorCfg(
+      name=f"shaft_{pad_name}_hit",
+      primary=ContactMatch(
+        mode="geom",
+        pattern=r".*_stick_shaft_col$",
         entity="robot",
       ),
       secondary=ContactMatch(
@@ -59,7 +79,7 @@ def unitree_g1_drummer_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
     num_slots=1,
     history_length=2,
   )
-  cfg.scene.sensors = pad_sensors + (self_collision_cfg,)
+  cfg.scene.sensors = pad_sensors + shaft_sensors + (self_collision_cfg,)
 
   cfg.rewards["self_collisions"] = RewardTermCfg(
     func=mdp.self_collision_cost,

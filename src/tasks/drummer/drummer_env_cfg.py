@@ -138,7 +138,7 @@ def make_drummer_env_cfg() -> ManagerBasedRlEnvCfg:
   rewards = {
     "track_stick_trajectory": RewardTermCfg(
       func=mdp.track_stick_trajectory,
-      weight=6.0,
+      weight=10.0,
       params={
         "command_name": "drum",
         "sigma_fine": 0.045,
@@ -151,8 +151,8 @@ def make_drummer_env_cfg() -> ManagerBasedRlEnvCfg:
       params={
         "command_name": "drum",
         "force_thresh": 1.0,
-        "force_cap": 25.0,
-        "max_tip_xy_err": 0.18,
+        "force_opt": 16.0,
+        "max_tip_xy_err": 0.16,
       },
     ),
     "rebound_clearance": RewardTermCfg(
@@ -160,31 +160,68 @@ def make_drummer_env_cfg() -> ManagerBasedRlEnvCfg:
       weight=1.0,
       params={
         "command_name": "drum",
-        "min_clearance_z": 0.075,
+        "min_clearance_z": 0.085,
       },
     ),
     "wrong_pad_hit": RewardTermCfg(
       func=mdp.wrong_pad_hit_penalty,
-      weight=-1.5,
+      weight=-0.6,
       params={
         "command_name": "drum",
         "force_thresh": 0.8,
       },
     ),
+    "shaft_collision": RewardTermCfg(
+      func=mdp.shaft_collision_penalty,
+      weight=-0.35,
+      params={
+        "sensor_prefix": "shaft_",
+        "force_threshold": 0.8,
+      },
+    ),
+    "overforce_penetration": RewardTermCfg(
+      func=mdp.overforce_and_penetration_penalty,
+      weight=-0.15,
+      params={
+        "command_name": "drum",
+        "max_force_n": 28.0,
+      },
+    ),
+    "waist_stillness": RewardTermCfg(
+      func=mdp.waist_stillness_l2,
+      weight=-0.8,
+      params={
+        "asset_cfg": SceneEntityCfg("robot", joint_names="waist_.*_joint"),
+      },
+    ),
+    "idle_arm_stillness": RewardTermCfg(
+      func=mdp.idle_arm_stillness_l2,
+      weight=-0.03,
+      params={
+        "command_name": "drum",
+        "left_cfg": SceneEntityCfg("robot", joint_names="left_(shoulder|elbow|wrist)_.*_joint"),
+        "right_cfg": SceneEntityCfg("robot", joint_names="right_(shoulder|elbow|wrist)_.*_joint"),
+      },
+    ),
     "wrist_torque_l2": RewardTermCfg(
       func=mdp.wrist_torque_l2,
-      weight=-0.02,
+      weight=-0.025,
       params={
         "asset_cfg": SceneEntityCfg("robot", joint_names=".*_wrist_.*_joint"),
       },
     ),
     "action_rate_l2": RewardTermCfg(
       func=mdp.action_rate_upper_l2,
-      weight=-0.02,
+      weight=-0.06,
+    ),
+    "joint_vel_l2": RewardTermCfg(
+      func=mdp.joint_vel_upper_l2,
+      weight=-0.005,
+      params={"asset_cfg": upper_joints_cfg},
     ),
     "joint_acc_l2": RewardTermCfg(
       func=mdp.joint_acc_upper_l2,
-      weight=-1.0e-7,
+      weight=-1.5e-6,
       params={"asset_cfg": upper_joints_cfg},
     ),
     "joint_pos_limits": RewardTermCfg(
@@ -220,14 +257,14 @@ def make_drummer_env_cfg() -> ManagerBasedRlEnvCfg:
     ),
     sim=SimulationCfg(
       nconmax=None,
-      njmax=400,
+      njmax=450,
       mujoco=MujocoCfg(
-        timestep=0.005,
-        iterations=10,
-        ls_iterations=20,
-        ccd_iterations=50,
+        timestep=0.0025,
+        iterations=12,
+        ls_iterations=24,
+        ccd_iterations=80,
       ),
     ),
-    decimation=4,
+    decimation=8,
     episode_length_s=15.0,
   )

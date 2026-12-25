@@ -191,17 +191,20 @@ def get_g1_drummer_spec() -> mujoco.MjSpec:
     shaft_col.pos = [0.0, 0.0, 0.145]
     shaft_col.contype = 2
     shaft_col.conaffinity = 2
+    shaft_col.solref = [0.002, 1.0]
+    shaft_col.solimp = [0.95, 0.99, 0.001, 0.5, 2.0]
     shaft_col.group = 2
     shaft_col.rgba = [0.86, 0.68, 0.42, 1.0]
 
     tip_col = stick_body.add_geom()
     tip_col.name = f"{side}_stick_tip_col"
     tip_col.type = mujoco.mjtGeom.mjGEOM_SPHERE
-    tip_col.size = [0.0075, 0.0, 0.0]
+    tip_col.size = [0.0085, 0.0, 0.0]
     tip_col.pos = [0.0, 0.0, 0.361]
     tip_col.contype = 2
     tip_col.conaffinity = 2
-    tip_col.solref = [0.008, 1.0]
+    tip_col.solref = [0.002, 1.0]
+    tip_col.solimp = [0.95, 0.99, 0.001, 0.5, 2.0]
     tip_col.rgba = [0.95, 0.25, 0.20, 1.0]
 
     tip_site = stick_body.add_site()
@@ -234,15 +237,32 @@ def make_drum_pad_spec(pad_name: str) -> mujoco.MjSpec:
   rim.conaffinity = 0
   rim.rgba = [0.10, 0.10, 0.12, 1.0]
 
+  # Solid collision thickness (>= 2.2 cm half-height) while keeping exact top playing face z = hh + 0.002
+  col_hh = max(hh, 0.022)
+  col_center_z = (hh + 0.002) - col_hh
+
   surf = body.add_geom()
   surf.name = "pad_surface"
   surf.type = mujoco.mjtGeom.mjGEOM_CYLINDER
-  surf.size = [r, hh, 0.0]
-  surf.pos = [0.0, 0.0, 0.002]
+  surf.size = [r, col_hh, 0.0]
+  surf.pos = [0.0, 0.0, col_center_z]
   surf.contype = 3
   surf.conaffinity = 3
-  surf.solref = [0.008, 1.0]
+  surf.solref = [0.002, 1.0]
+  surf.solimp = [0.95, 0.99, 0.001, 0.5, 2.0]
+  # Hide extra downward collision thickness cleanly if cymbal is thin: group 3 collision, group 1 visual thin plate
+  surf.group = 3
   surf.rgba = list(rgba)
+
+  vis = body.add_geom()
+  vis.name = f"{pad_name}_visual_plate"
+  vis.type = mujoco.mjtGeom.mjGEOM_CYLINDER
+  vis.size = [r, hh, 0.0]
+  vis.pos = [0.0, 0.0, 0.002]
+  vis.contype = 0
+  vis.conaffinity = 0
+  vis.group = 2
+  vis.rgba = list(rgba)
 
   site = body.add_site()
   site.name = "pad_target"
