@@ -1,8 +1,8 @@
 {
   "task": "Unitree-G1-Drummer",
-  "iteration": 500,
+  "iteration": 600,
   "source_run": "2026-12-25_10-39-27",
-  "source_file": "model_500.pt",
+  "source_file": "model_600.pt",
   "host": "d26668b47875",
-  "updated_at_utc": "2026-12-25T11:09:37.840695+00:00"
+  "updated_at_utc": "2026-12-25T11:12:42.256448+00:00"
 }
